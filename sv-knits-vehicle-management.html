@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SV Knits / Knitsburg Vehicle Management</title>
+  <style>
+    :root {
+      --ink: #202428;
+      --muted: #68717a;
+      --line: #d7dbe0;
+      --soft: #f5f6f7;
+      --panel: #ffffff;
+      --brand: #4b5563;
+      --brand-2: #6b7280;
+      --warn: #a75b00;
+      --danger: #b3261e;
+      --ok: #26734d;
+      --blue: #315f9f;
+      --shadow: 0 12px 30px rgba(20, 38, 48, .10);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: linear-gradient(180deg, #eef0f2 0, #f7f8f9 280px, #ffffff 100%);
+      font-family: Inter, Segoe UI, Arial, sans-serif;
+      letter-spacing: 0;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 260px 1fr;
+    }
+    aside {
+      background: #2f343a;
+      color: #f5f6f7;
+      padding: 22px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #d1d5db;
+      color: #252a30;
+      font-weight: 800;
+    }
+    .brand strong { display: block; font-size: 16px; }
+    .brand span { display: block; color: #c7cbd1; font-size: 12px; margin-top: 3px; }
+    nav { display: grid; gap: 7px; }
+    .nav-btn {
+      width: 100%;
+      border: 0;
+      color: #dcecee;
+      background: transparent;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: 7px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .nav-btn.active, .nav-btn:hover { background: #4b5563; color: #fff; }
+    .nav-btn .icon { width: 22px; text-align: center; }
+    main { padding: 22px; min-width: 0; }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    h1 { margin: 0; font-size: clamp(22px, 3vw, 34px); }
+    h2 { margin: 0 0 12px; font-size: 20px; }
+    h3 { margin: 0 0 10px; font-size: 16px; }
+    .subtle { color: var(--muted); font-size: 13px; }
+    .login-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px;
+      box-shadow: var(--shadow);
+    }
+    select, input, textarea {
+      width: 100%;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 9px 10px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    label { display: grid; gap: 6px; font-size: 12px; color: #46545d; font-weight: 650; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .grid { display: grid; gap: 14px; }
+    .grid.cards { grid-template-columns: repeat(4, minmax(150px, 1fr)); }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card, .form-panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    .metric { padding: 15px; min-height: 105px; }
+    .metric span { display: block; color: var(--muted); font-size: 12px; margin-bottom: 10px; }
+    .metric strong { display: block; font-size: 27px; line-height: 1; }
+    .metric small { display: block; color: var(--muted); margin-top: 10px; }
+    .form-panel { padding: 16px; margin-bottom: 16px; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      min-height: 40px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 9px 12px;
+      background: var(--brand);
+      color: #fff;
+      font-weight: 700;
+    }
+    .btn.secondary { background: #fff; color: var(--brand); border-color: var(--line); }
+    .btn.warn { background: var(--warn); }
+    .btn.danger { background: var(--danger); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .table-wrap {
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; min-width: 900px; }
+    th, td { padding: 11px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-size: 13px; }
+    th { background: #f0f2f4; font-size: 12px; color: #535d66; position: sticky; top: 0; z-index: 1; }
+    tr:last-child td { border-bottom: 0; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 750;
+      background: #f1f3f5;
+      color: #3f464d;
+      white-space: nowrap;
+    }
+    .pill.ok { background: #e8f5ef; color: var(--ok); }
+    .pill.warn { background: #fff4e0; color: var(--warn); }
+    .pill.danger { background: #fdecea; color: var(--danger); }
+    .pill.blue { background: #e9f0fb; color: var(--blue); }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 360px;
+      gap: 16px;
+      align-items: start;
+    }
+    .alert-list { display: grid; gap: 10px; }
+    .alert {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--warn);
+      border-radius: 7px;
+      background: #fff;
+    }
+    .alert.danger { border-left-color: var(--danger); }
+    .alert.ok { border-left-color: var(--ok); }
+    .chart { display: grid; gap: 9px; }
+    .bar-row { display: grid; grid-template-columns: 140px 1fr 90px; gap: 10px; align-items: center; font-size: 13px; }
+    .bar-bg { height: 11px; background: #e4e7eb; border-radius: 999px; overflow: hidden; }
+    .bar { height: 100%; background: var(--brand-2); border-radius: inherit; }
+    .muted-box { border: 1px dashed var(--line); border-radius: 8px; padding: 16px; color: var(--muted); background: #fbfcfd; }
+    .hidden { display: none !important; }
+    .readonly-note { color: var(--warn); font-size: 13px; font-weight: 700; }
+
+    @media (max-width: 1000px) {
+      .app-shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; }
+      nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      main { padding: 16px; }
+      header { align-items: stretch; flex-direction: column; }
+      .grid.cards, .two, .three, .four, .split { grid-template-columns: 1fr; }
+      .login-strip { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside>
+      <div class="brand">
+        <div class="brand-mark">SV</div>
+        <div><strong>Vehicle Manager</strong><span>SV Knits / Knitsburg</span></div>
+      </div>
+      <nav id="nav"></nav>
+    </aside>
+    <main>
+      <header>
+        <div>
+          <h1 id="pageTitle">Dashboard</h1>
+          <div class="subtle">Daily trips, kilometres, expenses, service, insurance, and document alerts in one place.</div>
+        </div>
+        <div class="login-strip">
+          <label style="min-width:180px">Role
+            <select id="roleSelect">
+              <option>Admin</option>
+              <option>Driver</option>
+              <option>Accounts</option>
+              <option>Director</option>
+            </select>
+          </label>
+          <span id="roleNote" class="subtle"></span>
+        </div>
+      </header>
+
+      <section id="dashboard" class="view active">
+        <div class="grid cards" id="metrics"></div>
+        <div class="split" style="margin-top:16px">
+          <div class="grid">
+            <div class="form-panel">
+              <div class="toolbar"><h2>Vehicle-wise Monthly Expense</h2><span class="subtle" id="monthLabel"></span></div>
+              <div id="expenseChart" class="chart"></div>
+            </div>
+            <div class="form-panel">
+              <div class="toolbar"><h2>Cost Per Kilometre</h2><span class="subtle">Calculated from trip KM and approved expenses</span></div>
+              <div id="costChart" class="chart"></div>
+            </div>
+          </div>
+          <div class="grid">
+            <div class="form-panel">
+              <h2>Renewal Alerts</h2>
+              <div id="renewalAlerts" class="alert-list"></div>
+            </div>
+            <div class="form-panel">
+              <h2>Service Alerts</h2>
+              <div id="serviceAlerts" class="alert-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="vehicles" class="view">
+        <form class="form-panel" id="vehicleForm">
+          <div class="toolbar"><h2>Vehicle Master</h2><span class="readonly-note edit-lock"></span></div>
+          <input type="hidden" id="vehicleId">
+          <div class="grid four">
+            <label>Vehicle number<input required id="vehicleNumber"></label>
+            <label>Vehicle type<select id="vehicleType"><option>Bolero</option><option>Van</option><option>Big Van</option><option>Force Passenger Vehicle</option></select></label>
+            <label>Vehicle name<input required id="vehicleName"></label>
+            <label>Owner company<select id="ownerCompany"><option>SV Knits</option><option>Knitsburg</option></select></label>
+            <label>Driver assigned<select id="vehicleDriver"></select></label>
+            <label>Insurance expiry date<input type="date" id="insuranceExpiry"></label>
+            <label>FC expiry date<input type="date" id="fcExpiry"></label>
+            <label>Pollution certificate expiry<input type="date" id="pollutionExpiry"></label>
+            <label>Permit expiry date<input type="date" id="permitExpiry"></label>
+            <label>Road tax expiry date<input type="date" id="roadTaxExpiry"></label>
+            <label>Last service date<input type="date" id="lastServiceDate"></label>
+            <label>Last service kilometre<input type="number" id="lastServiceKm"></label>
+            <label>Next service date<input type="date" id="nextServiceDate"></label>
+            <label>Next service kilometre<input type="number" id="nextServiceKm"></label>
+            <label>Current odometer<input type="number" id="currentOdometer"></label>
+            <label>Vehicle status<select id="vehicleStatus"><option>active</option><option>inactive</option><option>under service</option></select></label>
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" type="submit">Save vehicle</button>
+            <button class="btn secondary" type="button" onclick="resetVehicleForm()">Clear</button>
+          </div>
+        </form>
+        <div class="table-wrap"><table id="vehicleTable"></table></div>
+      </section>
+
+      <section id="drivers" class="view">
+        <form class="form-panel" id="driverForm">
+          <div class="toolbar"><h2>Driver Master</h2><span class="readonly-note edit-lock"></span></div>
+          <input type="hidden" id="driverId">
+          <div class="grid three">
+            <label>Driver name<input required id="driverName"></label>
+            <label>Mobile number<input required id="driverMobile"></label>
+            <label>Licence number<input required id="licenceNumber"></label>
+            <label>Licence expiry date<input type="date" id="licenceExpiry"></label>
+            <label>Assigned vehicle<select id="assignedVehicle"></select></label>
+            <label>Status<select id="driverStatus"><option>active</option><option>inactive</option></select></label>
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" type="submit">Save driver</button>
+            <button class="btn secondary" type="button" onclick="resetDriverForm()">Clear</button>
+          </div>
+        </form>
+        <div class="table-wrap"><table id="driverTable"></table></div>
+      </section>
+
+      <section id="trips" class="view">
+        <form class="form-panel" id="tripForm">
+          <div class="toolbar"><h2>Daily Trip Entry</h2><span class="readonly-note edit-lock"></span></div>
+          <input type="hidden" id="tripId">
+          <div class="grid four">
+            <label>Date<input type="date" required id="tripDate"></label>
+            <label>Vehicle<select required id="tripVehicle"></select></label>
+            <label>Driver<select required id="tripDriver"></select></label>
+            <label>Start kilometre<input type="number" required id="startKm"></label>
+            <label>End kilometre<input type="number" required id="endKm"></label>
+            <label>Total kilometre<input type="number" id="totalKm" readonly></label>
+            <label>From location<input id="fromLocation"></label>
+            <label>To location<input id="toLocation"></label>
+            <label>Trip purpose<select id="tripPurpose"><option>goods</option><option>passenger</option><option>both</option><option>service</option><option>office use</option></select></label>
+            <label>Goods details<input id="goodsDetails"></label>
+            <label>Passenger details<input id="passengerDetails"></label>
+            <label>Number of trips<input type="number" id="numberOfTrips" value="1"></label>
+            <label>Diesel expense<input type="number" id="tripDiesel" value="0"></label>
+            <label>Toll expense<input type="number" id="tripToll" value="0"></label>
+            <label>Parking expense<input type="number" id="tripParking" value="0"></label>
+            <label>Driver bata<input type="number" id="tripBata" value="0"></label>
+            <label>Other expenses<input type="number" id="tripOther" value="0"></label>
+            <label>Odometer photo<input type="file" id="odometerPhoto" accept="image/*"></label>
+          </div>
+          <label style="margin-top:12px">Remarks<textarea id="tripRemarks"></textarea></label>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" type="submit">Save trip</button>
+            <button class="btn secondary" type="button" onclick="resetTripForm()">Clear</button>
+          </div>
+        </form>
+        <div class="table-wrap"><table id="tripTable"></table></div>
+      </section>
+
+      <section id="expenses" class="view">
+        <form class="form-panel" id="expenseForm">
+          <div class="toolbar"><h2>Expense Tracking</h2><span class="readonly-note edit-lock"></span></div>
+          <input type="hidden" id="expenseId">
+          <div class="grid four">
+            <label>Date<input type="date" required id="expenseDate"></label>
+            <label>Vehicle<select required id="expenseVehicle"></select></label>
+            <label>Expense type<select id="expenseType"><option>Diesel</option><option>Toll</option><option>Parking</option><option>Service</option><option>Repair</option><option>Insurance</option><option>FC / permit</option><option>Tyre</option><option>Battery</option><option>Driver bata</option><option>Other expenses</option></select></label>
+            <label>Amount<input type="number" required id="expenseAmount"></label>
+            <label>Bill upload<input type="file" id="expenseBill"></label>
+            <label>Approval status<input id="approvalStatus" readonly></label>
+          </div>
+          <label style="margin-top:12px">Remarks<textarea id="expenseRemarks"></textarea></label>
+          <div class="actions" style="margin-top:14px">
+            <button class="btn" type="submit">Save expense</button>
+            <button class="btn secondary" type="button" onclick="resetExpenseForm()">Clear</button>
+          </div>
+        </form>
+        <div class="form-panel" id="approvalPanel">
+          <div class="toolbar"><h2>Admin Approval Queue</h2><span class="subtle">Expense edits require Admin approval</span></div>
+          <div id="approvalQueue" class="alert-list"></div>
+        </div>
+        <div class="table-wrap"><table id="expenseTable"></table></div>
+      </section>
+
+      <section id="service" class="view">
+        <div class="form-panel">
+          <div class="toolbar"><h2>Service Tracking</h2><span class="subtle">Due by date or kilometre</span></div>
+          <div class="table-wrap" style="box-shadow:none"><table id="serviceTable"></table></div>
+        </div>
+      </section>
+
+      <section id="reports" class="view">
+        <div class="form-panel">
+          <div class="toolbar">
+            <h2>Reports</h2>
+            <div class="actions">
+              <select id="reportType">
+                <option>Daily trip report</option><option>Vehicle-wise trip report</option><option>Monthly kilometre report</option><option>Vehicle expense report</option><option>Diesel expense report</option><option>Service due report</option><option>Insurance due report</option><option>Driver-wise trip report</option>
+              </select>
+              <button class="btn secondary" onclick="downloadReport()" type="button">Download CSV</button>
+            </div>
+          </div>
+          <div id="reportSummary" class="grid cards"></div>
+        </div>
+        <div class="table-wrap"><table id="reportTable"></table></div>
+      </section>
+
+      <section id="audit" class="view">
+        <div class="form-panel">
+          <div class="toolbar"><h2>Security and Audit</h2><span class="subtle">Created by, timestamp, and edit history</span></div>
+          <div class="table-wrap" style="box-shadow:none"><table id="auditTable"></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const today = new Date();
+    const isoToday = today.toISOString().slice(0, 10);
+    const storeKey = "svknitsVehicleMvpV1";
+    const navItems = [
+      ["dashboard", "Dashboard", "DM"], ["vehicles", "Vehicle Master", "VM"], ["drivers", "Driver Master", "DR"],
+      ["trips", "Daily Trips", "TR"], ["expenses", "Expenses", "EX"], ["service", "Service", "SV"],
+      ["reports", "Reports", "RP"], ["audit", "Audit", "AU"]
+    ];
+    const roles = {
+      Admin: { edit: true, approve: true, views: navItems.map(x => x[0]) },
+      Driver: { edit: true, approve: false, views: ["dashboard", "trips"] },
+      Accounts: { edit: true, approve: false, views: ["dashboard", "expenses", "reports"] },
+      Director: { edit: false, approve: false, views: ["dashboard", "reports", "audit"] }
+    };
+
+    const seed = {
+      vehicles: [
+        vehicleSeed("TN 39 AB 2145", "Bolero", "Bolero 1", "SV Knits", "Ravi Kumar", 61240, 120000, 45),
+        vehicleSeed("TN 39 AB 3188", "Bolero", "Bolero 2", "Knitsburg", "Manikandan", 58420, 115000, 8),
+        vehicleSeed("TN 39 C 7781", "Van", "Van", "SV Knits", "Suresh Babu", 74210, 90000, 18),
+        vehicleSeed("TN 39 D 2209", "Big Van", "Big Van", "Knitsburg", "Karthick", 90350, 100000, 6),
+        vehicleSeed("TN 39 FP 9901", "Force Passenger Vehicle", "Force Passenger", "SV Knits", "Prakash", 41680, 65000, 27)
+      ],
+      drivers: [
+        driverSeed("Ravi Kumar", "9876543210", "DL-TN-20456", "TN 39 AB 2145", 80),
+        driverSeed("Manikandan", "9876501234", "DL-TN-19342", "TN 39 AB 3188", 20),
+        driverSeed("Suresh Babu", "9876512345", "DL-TN-18112", "TN 39 C 7781", 9),
+        driverSeed("Karthick", "9876523456", "DL-TN-17765", "TN 39 D 2209", 35),
+        driverSeed("Prakash", "9876534567", "DL-TN-22189", "TN 39 FP 9901", 16)
+      ],
+      trips: [],
+      expenses: [],
+      audits: [],
+      pendingApprovals: []
+    };
+
+    function plus(days) { const d = new Date(today); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10); }
+    function vehicleSeed(number, type, name, company, driver, odometer, nextKm, daysToIns) {
+      return { id: crypto.randomUUID(), number, type, name, company, driver, insuranceExpiry: plus(daysToIns), fcExpiry: plus(daysToIns + 90), pollutionExpiry: plus(daysToIns - 1), permitExpiry: plus(daysToIns + 120), roadTaxExpiry: plus(daysToIns + 240), lastServiceDate: plus(-95), lastServiceKm: odometer - 9300, nextServiceDate: plus(daysToIns > 20 ? 25 : daysToIns), nextServiceKm: nextKm, odometer, status: "active", createdBy: "Admin", createdAt: new Date().toLocaleString(), history: [] };
+    }
+    function driverSeed(name, mobile, licence, vehicle, days) {
+      return { id: crypto.randomUUID(), name, mobile, licence, licenceExpiry: plus(days), vehicle, status: "active", createdBy: "Admin", createdAt: new Date().toLocaleString(), history: [] };
+    }
+    function loadData() {
+      const saved = localStorage.getItem(storeKey);
+      if (saved) return JSON.parse(saved);
+      const data = structuredClone(seed);
+      addSampleTrips(data);
+      localStorage.setItem(storeKey, JSON.stringify(data));
+      return data;
+    }
+    let db = loadData();
+    let role = "Admin";
+    let activeView = "dashboard";
+
+    function addSampleTrips(data) {
+      data.vehicles.forEach((v, i) => {
+        const start = v.odometer - (80 + i * 14);
+        const km = 48 + i * 11;
+        data.trips.push({ id: crypto.randomUUID(), date: isoToday, vehicle: v.number, driver: v.driver, startKm: start, endKm: start + km, totalKm: km, from: "Factory", to: i % 2 ? "Dyeing unit" : "Customer dispatch", purpose: i % 2 ? "goods" : "both", goods: "Fabric bundles", passenger: i % 2 ? "" : "Staff", trips: 1 + (i % 2), diesel: 1800 + i * 250, toll: 80, parking: 30, bata: 350, other: 0, remarks: "Sample entry", photo: "", createdBy: "Admin", createdAt: new Date().toLocaleString(), history: [] });
+        ["Diesel", "Toll", "Parking", "Driver bata"].forEach((type, j) => {
+          const amounts = [1800 + i * 250, 80, 30, 350];
+          data.expenses.push({ id: crypto.randomUUID(), date: isoToday, vehicle: v.number, type, amount: amounts[j], bill: "", remarks: "From daily trip", status: "Approved", createdBy: "Admin", createdAt: new Date().toLocaleString(), history: [] });
+        });
+      });
+    }
+    function save() { localStorage.setItem(storeKey, JSON.stringify(db)); }
+    function byId(id) { return document.getElementById(id); }
+    function rupee(n) { return "Rs. " + Number(n || 0).toLocaleString("en-IN"); }
+    function roleCaps() { return roles[role]; }
+    function canEdit() { return roleCaps().edit; }
+    function currentUser() { return role; }
+    function statusPill(value) {
+      const v = String(value || "");
+      let cls = v.includes("Due") || v.includes("Pending") || v.includes("under") ? "warn" : "ok";
+      if (v.includes("Expired") || v.includes("Overdue") || v.includes("Rejected")) cls = "danger";
+      if (v.includes("Approved")) cls = "ok";
+      return `<span class="pill ${cls}">${v}</span>`;
+    }
+    function audit(action, module, details) {
+      db.audits.unshift({ id: crypto.randomUUID(), when: new Date().toLocaleString(), user: currentUser(), action, module, details });
+      save();
+    }
+    function fillSelect(id, items, label, value) {
+      byId(id).innerHTML = `<option value="">Select</option>` + items.map(x => `<option value="${x[value]}">${x[label]}</option>`).join("");
+    }
+    function refreshSelects() {
+      fillSelect("vehicleDriver", db.drivers, "name", "name");
+      fillSelect("assignedVehicle", db.vehicles, "number", "number");
+      ["tripVehicle", "expenseVehicle"].forEach(id => fillSelect(id, db.vehicles, "number", "number"));
+      fillSelect("tripDriver", db.drivers, "name", "name");
+    }
+    function renderNav() {
+      const nav = byId("nav");
+      nav.innerHTML = navItems.filter(x => roleCaps().views.includes(x[0])).map(x => `<button class="nav-btn ${x[0] === activeView ? "active" : ""}" onclick="showView('${x[0]}')"><span class="icon">${x[2]}</span><span>${x[1]}</span></button>`).join("");
+      if (!roleCaps().views.includes(activeView)) showView(roleCaps().views[0]);
+    }
+    function showView(id) {
+      activeView = id;
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id));
+      const item = navItems.find(x => x[0] === id);
+      byId("pageTitle").textContent = item ? item[1] : "Dashboard";
+      render();
+    }
+    function applyRole() {
+      document.querySelectorAll("form input, form select, form textarea, form button").forEach(el => {
+        if (el.id === "roleSelect") return;
+        el.disabled = !canEdit();
+      });
+      document.querySelectorAll(".edit-lock").forEach(el => el.textContent = canEdit() ? "" : "View only access");
+      byId("approvalPanel").classList.toggle("hidden", !roleCaps().approve);
+      byId("roleNote").textContent = role === "Director" ? "View only" : role === "Driver" ? "Mobile trip entry" : role === "Accounts" ? "Expense and reports" : "Full access";
+    }
+    function renderDashboard() {
+      const tripsToday = db.trips.filter(t => t.date === isoToday);
+      const used = new Set(tripsToday.map(t => t.vehicle));
+      const approvedExpenses = db.expenses.filter(e => e.status === "Approved");
+      const todayExpense = approvedExpenses.filter(e => e.date === isoToday).reduce((a, e) => a + Number(e.amount), 0);
+      const monthExpense = approvedExpenses.filter(e => e.date.slice(0, 7) === isoToday.slice(0, 7)).reduce((a, e) => a + Number(e.amount), 0);
+      const vehicleExpense = groupExpense();
+      const highest = Object.entries(vehicleExpense).sort((a, b) => b[1] - a[1])[0] || ["-", 0];
+      const dueService = serviceRows().filter(r => r.alert !== "OK").length;
+      const renewals = renewalRows().filter(r => r.days <= 30).length;
+      byId("metrics").innerHTML = [
+        ["Total vehicles", db.vehicles.length, "Active fleet count"],
+        ["Vehicles used today", used.size, `${db.vehicles.length - used.size} idle today`],
+        ["Total KM today", tripsToday.reduce((a, t) => a + Number(t.totalKm), 0), `${tripsToday.reduce((a, t) => a + Number(t.trips), 0)} trips today`],
+        ["Diesel today", rupee(db.expenses.filter(e => e.date === isoToday && e.type === "Diesel").reduce((a, e) => a + Number(e.amount), 0)), `Total expense ${rupee(todayExpense)}`],
+        ["Monthly expense", rupee(monthExpense), "Approved expenses"],
+        ["Service due", dueService, "Date or kilometre alerts"],
+        ["Document alerts", renewals, "Within 30 days"],
+        ["Highest expense", highest[0], rupee(highest[1])]
+      ].map(m => `<div class="card metric"><span>${m[0]}</span><strong>${m[1]}</strong><small>${m[2]}</small></div>`).join("");
+      byId("monthLabel").textContent = isoToday.slice(0, 7);
+      renderBarChart("expenseChart", vehicleExpense, "expense");
+      renderBarChart("costChart", costPerKm(), "cost");
+      byId("renewalAlerts").innerHTML = renewalRows().filter(r => r.days <= 30).slice(0, 8).map(alertHtml).join("") || `<div class="muted-box">No document renewal alerts due in the next 30 days.</div>`;
+      byId("serviceAlerts").innerHTML = serviceRows().filter(r => r.alert !== "OK").map(r => `<div class="alert ${r.alert.includes("Overdue") ? "danger" : ""}"><strong>${r.vehicle}</strong><div class="subtle">${r.alert}. Next service: ${r.nextDate}, ${Number(r.nextKm).toLocaleString("en-IN")} km</div></div>`).join("") || `<div class="muted-box">No service alerts right now.</div>`;
+    }
+    function renderBarChart(id, data, mode) {
+      const max = Math.max(...Object.values(data), 1);
+      byId(id).innerHTML = Object.entries(data).map(([name, value]) => `<div class="bar-row"><span>${name}</span><div class="bar-bg"><div class="bar" style="width:${Math.max(4, value / max * 100)}%"></div></div><strong>${mode === "cost" ? rupee(value.toFixed(2)) : rupee(value)}</strong></div>`).join("") || `<div class="muted-box">No data available.</div>`;
+    }
+    function groupExpense() {
+      const out = {};
+      db.vehicles.forEach(v => out[v.number] = 0);
+      db.expenses.filter(e => e.status === "Approved" && e.date.slice(0, 7) === isoToday.slice(0, 7)).forEach(e => out[e.vehicle] = (out[e.vehicle] || 0) + Number(e.amount));
+      return out;
+    }
+    function costPerKm() {
+      const expense = groupExpense(), out = {};
+      db.vehicles.forEach(v => {
+        const km = db.trips.filter(t => t.vehicle === v.number && t.date.slice(0, 7) === isoToday.slice(0, 7)).reduce((a, t) => a + Number(t.totalKm), 0);
+        out[v.number] = km ? expense[v.number] / km : 0;
+      });
+      return out;
+    }
+    function daysUntil(date) { return Math.ceil((new Date(date) - new Date(isoToday)) / 86400000); }
+    function renewalRows() {
+      const rows = [];
+      db.vehicles.forEach(v => [["Insurance", v.insuranceExpiry], ["FC", v.fcExpiry], ["Pollution", v.pollutionExpiry], ["Permit", v.permitExpiry], ["Road tax", v.roadTaxExpiry]].forEach(([type, date]) => rows.push({ vehicle: v.number, type, date, days: daysUntil(date) })));
+      db.drivers.forEach(d => rows.push({ vehicle: d.name, type: "Driver licence", date: d.licenceExpiry, days: daysUntil(d.licenceExpiry) }));
+      return rows.sort((a, b) => a.days - b.days);
+    }
+    function alertHtml(r) {
+      const level = r.days < 0 ? "danger" : r.days <= 7 ? "danger" : "warn";
+      const label = r.days < 0 ? `Expired ${Math.abs(r.days)} days ago` : r.days === 0 ? "Expires today" : `Due in ${r.days} days`;
+      return `<div class="alert ${level}"><strong>${r.type}: ${r.vehicle}</strong><div class="subtle">${label} on ${r.date}</div></div>`;
+    }
+    function serviceRows() {
+      return db.vehicles.map(v => {
+        const days = daysUntil(v.nextServiceDate);
+        const kmLeft = Number(v.nextServiceKm) - Number(v.odometer);
+        let alert = "OK";
+        if (days < 0 || kmLeft < 0) alert = "Overdue";
+        else if (days <= 7 || kmLeft <= 500) alert = "Due soon";
+        return { vehicle: v.number, name: v.name, lastDate: v.lastServiceDate, lastKm: v.lastServiceKm, nextDate: v.nextServiceDate, nextKm: v.nextServiceKm, odometer: v.odometer, kmLeft, alert };
+      });
+    }
+    function table(id, headers, rows) {
+      byId(id).innerHTML = `<thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("") || `<tr><td colspan="${headers.length}" class="subtle">No records yet.</td></tr>`}</tbody>`;
+    }
+    function renderVehicles() {
+      table("vehicleTable", ["Vehicle", "Type", "Company", "Driver", "Odometer", "Service", "Insurance", "Status", "Actions"], db.vehicles.map(v => `<tr><td><strong>${v.number}</strong><br><span class="subtle">${v.name}</span></td><td>${v.type}</td><td>${v.company}</td><td>${v.driver}</td><td>${Number(v.odometer).toLocaleString("en-IN")}</td><td>${v.nextServiceDate}<br>${Number(v.nextServiceKm).toLocaleString("en-IN")} km</td><td>${v.insuranceExpiry}</td><td>${statusPill(v.status)}</td><td><button class="btn secondary" onclick="editVehicle('${v.id}')">Edit</button></td></tr>`));
+    }
+    function renderDrivers() {
+      table("driverTable", ["Driver", "Mobile", "Licence", "Licence expiry", "Assigned vehicle", "Status", "Actions"], db.drivers.map(d => `<tr><td><strong>${d.name}</strong></td><td>${d.mobile}</td><td>${d.licence}</td><td>${d.licenceExpiry}</td><td>${d.vehicle}</td><td>${statusPill(d.status)}</td><td><button class="btn secondary" onclick="editDriver('${d.id}')">Edit</button></td></tr>`));
+    }
+    function renderTrips() {
+      table("tripTable", ["Date", "Vehicle", "Driver", "KM", "Route", "Purpose", "Expenses", "Created", "Actions"], db.trips.map(t => `<tr><td>${t.date}</td><td>${t.vehicle}</td><td>${t.driver}</td><td>${t.startKm} - ${t.endKm}<br><strong>${t.totalKm} km</strong></td><td>${t.from} to ${t.to}</td><td>${t.purpose}</td><td>${rupee(Number(t.diesel)+Number(t.toll)+Number(t.parking)+Number(t.bata)+Number(t.other))}</td><td>${t.createdBy}<br><span class="subtle">${t.createdAt}</span></td><td><button class="btn secondary" onclick="editTrip('${t.id}')">Edit</button></td></tr>`));
+    }
+    function renderExpenses() {
+      table("expenseTable", ["Date", "Vehicle", "Type", "Amount", "Status", "Created", "Actions"], db.expenses.map(e => `<tr><td>${e.date}</td><td>${e.vehicle}</td><td>${e.type}</td><td>${rupee(e.amount)}</td><td>${statusPill(e.status)}</td><td>${e.createdBy}<br><span class="subtle">${e.createdAt}</span></td><td><button class="btn secondary" onclick="editExpense('${e.id}')">Edit</button></td></tr>`));
+      byId("approvalQueue").innerHTML = db.pendingApprovals.map(p => `<div class="alert"><strong>${p.type} edit for ${p.vehicle}</strong><div class="subtle">${rupee(p.oldAmount)} to ${rupee(p.newAmount)} requested by ${p.requestedBy}</div><div class="actions" style="margin-top:8px"><button class="btn" onclick="approveExpense('${p.id}')">Approve</button><button class="btn danger" onclick="rejectExpense('${p.id}')">Reject</button></div></div>`).join("") || `<div class="muted-box">No pending approvals.</div>`;
+    }
+    function renderService() {
+      table("serviceTable", ["Vehicle", "Last service", "Next service", "Current KM", "KM left", "Alert"], serviceRows().map(r => `<tr><td><strong>${r.vehicle}</strong><br><span class="subtle">${r.name}</span></td><td>${r.lastDate}<br>${Number(r.lastKm).toLocaleString("en-IN")} km</td><td>${r.nextDate}<br>${Number(r.nextKm).toLocaleString("en-IN")} km</td><td>${Number(r.odometer).toLocaleString("en-IN")}</td><td>${Number(r.kmLeft).toLocaleString("en-IN")}</td><td>${statusPill(r.alert)}</td></tr>`));
+    }
+    function renderReports() {
+      const type = byId("reportType").value;
+      let headers = [], rows = [];
+      if (type.includes("trip")) {
+        headers = ["Date", "Vehicle", "Driver", "KM", "Trips", "Purpose", "Route"];
+        rows = db.trips.map(t => `<tr><td>${t.date}</td><td>${t.vehicle}</td><td>${t.driver}</td><td>${t.totalKm}</td><td>${t.trips}</td><td>${t.purpose}</td><td>${t.from} to ${t.to}</td></tr>`);
+      } else if (type.includes("kilometre")) {
+        headers = ["Vehicle", "Monthly KM"];
+        rows = db.vehicles.map(v => `<tr><td>${v.number}</td><td>${db.trips.filter(t => t.vehicle === v.number && t.date.slice(0,7) === isoToday.slice(0,7)).reduce((a,t)=>a+Number(t.totalKm),0)}</td></tr>`);
+      } else if (type.includes("Service")) {
+        headers = ["Vehicle", "Next service date", "Next service KM", "Alert"];
+        rows = serviceRows().map(r => `<tr><td>${r.vehicle}</td><td>${r.nextDate}</td><td>${r.nextKm}</td><td>${r.alert}</td></tr>`);
+      } else if (type.includes("Insurance")) {
+        headers = ["Vehicle", "Insurance expiry", "Days left"];
+        rows = db.vehicles.map(v => `<tr><td>${v.number}</td><td>${v.insuranceExpiry}</td><td>${daysUntil(v.insuranceExpiry)}</td></tr>`);
+      } else {
+        headers = ["Date", "Vehicle", "Type", "Amount", "Status"];
+        const items = type.includes("Diesel") ? db.expenses.filter(e => e.type === "Diesel") : db.expenses;
+        rows = items.map(e => `<tr><td>${e.date}</td><td>${e.vehicle}</td><td>${e.type}</td><td>${rupee(e.amount)}</td><td>${e.status}</td></tr>`);
+      }
+      table("reportTable", headers, rows);
+      const km = db.trips.reduce((a,t)=>a+Number(t.totalKm),0), exp = db.expenses.reduce((a,e)=>a+Number(e.amount),0);
+      byId("reportSummary").innerHTML = [["Total KM", km, "All trip entries"], ["Total Expense", rupee(exp), "All expense entries"], ["Trip Records", db.trips.length, "Daily entries"], ["Expense Records", db.expenses.length, "Including pending"]].map(m => `<div class="card metric"><span>${m[0]}</span><strong>${m[1]}</strong><small>${m[2]}</small></div>`).join("");
+    }
+    function renderAudit() {
+      table("auditTable", ["Date and time", "User", "Action", "Module", "Details"], db.audits.map(a => `<tr><td>${a.when}</td><td>${a.user}</td><td>${a.action}</td><td>${a.module}</td><td>${a.details}</td></tr>`));
+    }
+    function render() {
+      renderNav(); refreshSelects(); applyRole(); renderDashboard(); renderVehicles(); renderDrivers(); renderTrips(); renderExpenses(); renderService(); renderReports(); renderAudit();
+    }
+    function getVehicleForm() {
+      return { id: byId("vehicleId").value || crypto.randomUUID(), number: vehicleNumber.value, type: vehicleType.value, name: vehicleName.value, company: ownerCompany.value, driver: vehicleDriver.value, insuranceExpiry: insuranceExpiry.value, fcExpiry: fcExpiry.value, pollutionExpiry: pollutionExpiry.value, permitExpiry: permitExpiry.value, roadTaxExpiry: roadTaxExpiry.value, lastServiceDate: lastServiceDate.value, lastServiceKm: lastServiceKm.value, nextServiceDate: nextServiceDate.value, nextServiceKm: nextServiceKm.value, odometer: currentOdometer.value, status: vehicleStatus.value };
+    }
+    vehicleForm.onsubmit = e => { e.preventDefault(); if (!canEdit()) return; upsert("vehicles", getVehicleForm(), "Vehicle"); resetVehicleForm(); render(); };
+    driverForm.onsubmit = e => { e.preventDefault(); if (!canEdit()) return; upsert("drivers", { id: driverId.value || crypto.randomUUID(), name: driverName.value, mobile: driverMobile.value, licence: licenceNumber.value, licenceExpiry: licenceExpiry.value, vehicle: assignedVehicle.value, status: driverStatus.value }, "Driver"); resetDriverForm(); render(); };
+    tripForm.onsubmit = e => {
+      e.preventDefault(); if (!canEdit()) return;
+      const t = { id: tripId.value || crypto.randomUUID(), date: tripDate.value, vehicle: tripVehicle.value, driver: tripDriver.value, startKm: startKm.value, endKm: endKm.value, totalKm: totalKm.value, from: fromLocation.value, to: toLocation.value, purpose: tripPurpose.value, goods: goodsDetails.value, passenger: passengerDetails.value, trips: numberOfTrips.value, diesel: tripDiesel.value, toll: tripToll.value, parking: tripParking.value, bata: tripBata.value, other: tripOther.value, remarks: tripRemarks.value, photo: odometerPhoto.files[0]?.name || "" };
+      upsert("trips", t, "Trip");
+      const v = db.vehicles.find(x => x.number === t.vehicle); if (v && Number(t.endKm) > Number(v.odometer)) v.odometer = Number(t.endKm);
+      [["Diesel", t.diesel], ["Toll", t.toll], ["Parking", t.parking], ["Driver bata", t.bata], ["Other expenses", t.other]].filter(x => Number(x[1]) > 0).forEach(([type, amount]) => db.expenses.push(baseMeta({ id: crypto.randomUUID(), date: t.date, vehicle: t.vehicle, type, amount, bill: "", remarks: "Auto from trip", status: "Approved" })));
+      audit("Saved", "Daily Trip", `${t.vehicle} ${t.totalKm} km`);
+      save(); resetTripForm(); render();
+    };
+    expenseForm.onsubmit = e => {
+      e.preventDefault(); if (!canEdit()) return;
+      const existing = db.expenses.find(x => x.id === expenseId.value);
+      if (existing && role !== "Admin" && Number(existing.amount) !== Number(expenseAmount.value)) {
+        db.pendingApprovals.push({ id: crypto.randomUUID(), expenseId: existing.id, vehicle: existing.vehicle, type: existing.type, oldAmount: existing.amount, newAmount: expenseAmount.value, requestedBy: role });
+        existing.status = "Pending Approval";
+        audit("Approval requested", "Expense", `${existing.vehicle} ${existing.type}`);
+      } else {
+        upsert("expenses", { id: expenseId.value || crypto.randomUUID(), date: expenseDate.value, vehicle: expenseVehicle.value, type: expenseType.value, amount: expenseAmount.value, bill: expenseBill.files[0]?.name || "", remarks: expenseRemarks.value, status: "Approved" }, "Expense");
+      }
+      save(); resetExpenseForm(); render();
+    };
+    function baseMeta(obj) { return { ...obj, createdBy: currentUser(), createdAt: new Date().toLocaleString(), history: [] }; }
+    function upsert(collection, item, module) {
+      const list = db[collection], idx = list.findIndex(x => x.id === item.id);
+      if (idx >= 0) {
+        const prev = structuredClone(list[idx]);
+        list[idx] = { ...list[idx], ...item };
+        list[idx].history = [...(list[idx].history || []), { at: new Date().toLocaleString(), by: currentUser(), before: prev }];
+        audit("Edited", module, item.number || item.name || item.vehicle || item.id);
+      } else {
+        list.unshift(baseMeta(item));
+        audit("Created", module, item.number || item.name || item.vehicle || item.id);
+      }
+      save();
+    }
+    function editVehicle(id) { const v = db.vehicles.find(x => x.id === id); Object.assign(vehicleId, { value: v.id }); vehicleNumber.value=v.number; vehicleType.value=v.type; vehicleName.value=v.name; ownerCompany.value=v.company; vehicleDriver.value=v.driver; insuranceExpiry.value=v.insuranceExpiry; fcExpiry.value=v.fcExpiry; pollutionExpiry.value=v.pollutionExpiry; permitExpiry.value=v.permitExpiry; roadTaxExpiry.value=v.roadTaxExpiry; lastServiceDate.value=v.lastServiceDate; lastServiceKm.value=v.lastServiceKm; nextServiceDate.value=v.nextServiceDate; nextServiceKm.value=v.nextServiceKm; currentOdometer.value=v.odometer; vehicleStatus.value=v.status; }
+    function editDriver(id) { const d = db.drivers.find(x => x.id === id); driverId.value=d.id; driverName.value=d.name; driverMobile.value=d.mobile; licenceNumber.value=d.licence; licenceExpiry.value=d.licenceExpiry; assignedVehicle.value=d.vehicle; driverStatus.value=d.status; }
+    function editTrip(id) { const t = db.trips.find(x => x.id === id); tripId.value=t.id; tripDate.value=t.date; tripVehicle.value=t.vehicle; tripDriver.value=t.driver; startKm.value=t.startKm; endKm.value=t.endKm; totalKm.value=t.totalKm; fromLocation.value=t.from; toLocation.value=t.to; tripPurpose.value=t.purpose; goodsDetails.value=t.goods; passengerDetails.value=t.passenger; numberOfTrips.value=t.trips; tripDiesel.value=t.diesel; tripToll.value=t.toll; tripParking.value=t.parking; tripBata.value=t.bata; tripOther.value=t.other; tripRemarks.value=t.remarks; }
+    function editExpense(id) { const e = db.expenses.find(x => x.id === id); expenseId.value=e.id; expenseDate.value=e.date; expenseVehicle.value=e.vehicle; expenseType.value=e.type; expenseAmount.value=e.amount; expenseRemarks.value=e.remarks; approvalStatus.value=e.status; }
+    function resetVehicleForm(){ vehicleForm.reset(); vehicleId.value=""; }
+    function resetDriverForm(){ driverForm.reset(); driverId.value=""; }
+    function resetTripForm(){ tripForm.reset(); tripId.value=""; tripDate.value=isoToday; totalKm.value=""; }
+    function resetExpenseForm(){ expenseForm.reset(); expenseId.value=""; expenseDate.value=isoToday; approvalStatus.value="Approved"; }
+    function approveExpense(id) { const p = db.pendingApprovals.find(x => x.id === id); const e = db.expenses.find(x => x.id === p.expenseId); e.amount = p.newAmount; e.status = "Approved"; db.pendingApprovals = db.pendingApprovals.filter(x => x.id !== id); audit("Approved", "Expense", `${e.vehicle} ${e.type}`); save(); render(); }
+    function rejectExpense(id) { const p = db.pendingApprovals.find(x => x.id === id); const e = db.expenses.find(x => x.id === p.expenseId); e.status = "Rejected"; db.pendingApprovals = db.pendingApprovals.filter(x => x.id !== id); audit("Rejected", "Expense", `${e.vehicle} ${e.type}`); save(); render(); }
+    function downloadReport() {
+      const tableEl = byId("reportTable");
+      const csv = [...tableEl.querySelectorAll("tr")].map(row => [...row.children].map(cell => `"${cell.innerText.replaceAll('"', '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "sv-knits-vehicle-report.csv";
+      a.click();
+    }
+    function recalcKm() { totalKm.value = Math.max(0, Number(endKm.value || 0) - Number(startKm.value || 0)); }
+    startKm.oninput = recalcKm; endKm.oninput = recalcKm;
+    roleSelect.onchange = e => { role = e.target.value; activeView = roleCaps().views.includes(activeView) ? activeView : roleCaps().views[0]; render(); };
+    reportType.onchange = renderReports;
+    resetTripForm(); resetExpenseForm(); render();
+  </script>
+</body>
+</html>
